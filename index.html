@@ -18,6 +18,16 @@
 <meta name="twitter:title" content="🎧 Github Repo Music Player">
 <meta name="twitter:description" content="La musica delle tue repository GitHub, da ascoltare online.">
 <meta name="twitter:image" content="https://sciascillo.github.io/github-repo-music-player/assets/og-cover.jpg">
+<meta name="theme-color" content="#070d1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Music">
+<meta name="application-name" content="Github Repo Music Player">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 <style>
   :root{
     --bg:#070d1a; --panel:rgba(16,24,44,.72); --panel2:rgba(20,30,54,.82);
@@ -56,11 +66,14 @@
   .logo svg{width:26px;height:26px;fill:#fff}
   .logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
   .toplinks{display:flex;gap:8px;flex-wrap:wrap}
-  .toplinks a{
+  .toplinks a,.toplinks button{
     color:#c4b5fd;text-decoration:none;font-size:13px;border:1px solid var(--border);
     border-radius:99px;padding:6px 12px;background:rgba(124,93,250,.12);transition:.15s;
+    font-family:inherit;cursor:pointer;
   }
-  .toplinks a:hover{border-color:var(--violet);color:#fff;background:rgba(124,93,250,.28)}
+  .toplinks a:hover,.toplinks button:hover{border-color:var(--violet);color:#fff;background:rgba(124,93,250,.28)}
+  #installBtn{color:#fff;border-color:var(--violet);background:rgba(124,93,250,.38);font-weight:600}
+  #installBtn[hidden]{display:none}
   .userbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .userbox label{color:var(--muted);font-size:13px}
   .userbox input{
@@ -257,6 +270,7 @@
         Github Repo <span>Music Player</span>
       </div>
       <nav class="toplinks" aria-label="Link dell'autore">
+        <button id="installBtn" type="button" hidden>📲 Installa app</button>
         <a href="https://github.com/sciascillo" target="_blank" rel="noopener">Profilo GitHub</a>
         <a href="https://sciascillo.github.io/" target="_blank" rel="noopener">Tutti i progetti</a>
         <a href="https://github.com/sciascillo/github-repo-music-player" target="_blank" rel="noopener">Repo dell'app</a>
@@ -840,6 +854,42 @@ function maybeAutoSelectFromLink(){
   const t = (state.repoTracks.get(full) || []).find(x => x.path === path);
   if (t) playTrack(t, false);
 }
+
+/* installazione come app sul telefono (PWA) */
+if ("serviceWorker" in navigator){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+let deferredInstallPrompt = null;
+const installBtn = $("#installBtn");
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!isStandalone) installBtn.hidden = false;
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installBtn.hidden = true;
+  toast("App installata: la trovi nella schermata Home 🎵");
+});
+/* iPhone/iPad: Safari non offre l'installazione automatica, mostriamo la scorciatoia guidata */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (isIOS && !isStandalone) installBtn.hidden = false;
+installBtn.addEventListener("click", async () => {
+  if (deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+    deferredInstallPrompt = null;
+    if (choice && choice.outcome === "accepted") installBtn.hidden = true;
+  } else if (isIOS){
+    toast("Per installarla: tocca Condividi (il quadrato con la freccia) e poi «Aggiungi a Home».");
+  } else {
+    toast("Per installarla: apri il menu del browser (⋮) e scegli «Installa app» o «Aggiungi a schermata Home».");
+  }
+});
 
 /* avvio */
 updateAlbumLabel();
