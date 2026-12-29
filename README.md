@@ -1,5 +1,7 @@
 # Github Repo Music Player 🎧
 
+![Github Repo Music Player](assets/og-cover.jpg)
+
 **La musica delle tue repository GitHub, da ascoltare online.**
 
 ▶ **Provalo ora: https://sciascillo.github.io/github-repo-music-player/**
