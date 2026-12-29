@@ -192,6 +192,12 @@
   .eq i:nth-child(2){animation-delay:.18s}.eq i:nth-child(3){animation-delay:.36s}
   @keyframes eq{from{height:5px}to{height:16px}}
   .empty{padding:30px 10px;text-align:center;color:var(--muted);line-height:1.65}
+  .album-head{display:flex;align-items:center;gap:12px;padding:18px 8px 4px}
+  .album-head img{width:44px;height:44px;border-radius:9px;object-fit:cover;border:1px solid var(--border);background:rgba(124,93,250,.25)}
+  .album-head .disc{width:44px;height:44px;border-radius:9px;display:grid;place-items:center;font-size:20px;
+    background:linear-gradient(135deg,rgba(103,232,249,.35),rgba(167,139,250,.45),rgba(253,186,116,.35));border:1px solid var(--border)}
+  .album-head h3{font-size:16.5px}
+  .album-head small{color:var(--muted);display:block;font-size:12.5px;margin-top:1px}
   .spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(167,139,250,.3);border-top-color:var(--violet);
     border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -248,7 +254,7 @@
     <div class="source" id="sourceBox">
       <button class="source-btn" id="sourceBtn" aria-haspopup="listbox" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.363-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-        <span class="name" id="sourceName">Tutte le repository</span>
+        <span class="name" id="sourceName">🎵 My Music</span>
         <span class="chev">▾</span>
       </button>
       <div class="menu" role="listbox">
@@ -344,6 +350,7 @@
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
+const FEATURED_REPO = "sciascillo/my-music"; // My Music: ogni cartella è un album
 const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i;
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
 const store = {
@@ -359,7 +366,7 @@ const state = {
   repoTracks: new Map(),// full -> [track]
   repoCovers: new Map(),// full -> [image paths]
   scanned: new Set(), scanning: false, scanDone: 0, rateLimited: false,
-  source: params.get("repo") || "ALL",   // "ALL" oppure "owner/repo"
+  source: params.get("repo") || FEATURED_REPO,   // preconfigurato su My Music; "ALL" = tutte le repo
   tracks: [], filtered: [], current: null,
   shuffle: false, repeat: 0,             // 0 spento, 1 tutti, 2 uno
 };
@@ -441,7 +448,8 @@ async function loadRepos(user){
   }
   state.repos = repos
     .filter(r => !r.archived)
-    .sort((a,b) => (a.fork === b.fork ? new Date(b.pushed_at) - new Date(a.pushed_at) : a.fork ? 1 : -1))
+    .sort((a,b) => (b.full_name === FEATURED_REPO) - (a.full_name === FEATURED_REPO)
+      || (a.fork === b.fork ? new Date(b.pushed_at) - new Date(a.pushed_at) : a.fork ? 1 : -1))
     .map(r => ({
       full: r.full_name, owner: r.owner.login, name: r.name, branch: r.default_branch || "main",
       stars: r.stargazers_count || 0, private: !!r.private, fork: !!r.fork,
@@ -547,11 +555,16 @@ function renderRepos(){
     .filter(r => !q || r.full.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q))
     .forEach(r => {
       const tracks = state.repoTracks.get(r.full);
-      const meta = tracks === undefined ? "da scandire…"
+      const albums = tracks ? new Set(tracks.map(t => t.path.includes("/") ? t.path.split("/")[0] : "")).size : 0;
+      const meta = r.full === FEATURED_REPO
+        ? (tracks === undefined ? "🎵 I miei album · da scandire…"
+           : tracks.length ? "🎵 I miei album · " + albums + (albums === 1 ? " album" : " album") + " · " + tracks.length + " tracce"
+           : "🎵 I miei album · nessun brano ancora: carica una cartella per album")
+        : tracks === undefined ? "da scandire…"
         : tracks.length ? "★ " + r.stars + " · " + tracks.length + " tracce" + (r.private ? " · privata" : "")
         : "★ " + r.stars + " · nessun file audio" + (r.private ? " · privata" : "");
       html += '<button class="repo-item' + (state.source === r.full ? " sel" : "") + '" data-source="' + esc(r.full) + '">' +
-        GH_ICON + '<span>' + esc(r.owner) + ' / ' + esc(r.name) +
+        GH_ICON + '<span>' + (r.full === FEATURED_REPO ? '🎵 My Music' : esc(r.owner) + ' / ' + esc(r.name)) +
         '<span class="meta">' + esc(meta) + '</span></span>' +
         (tracks && tracks.length ? '<span class="badge">' + tracks.length + ' ♪</span>' : '') + '</button>';
     });
@@ -560,7 +573,7 @@ function renderRepos(){
     el.addEventListener("click", () => selectSource(el.dataset.source)));
 }
 function updateSourceLabel(){
-  $("#sourceName").textContent = state.source === "ALL" ? "Tutte le repository" : state.source.replace("/", " / ");
+  $("#sourceName").textContent = state.source === "ALL" ? "Tutte le repository" : state.source === FEATURED_REPO ? "🎵 My Music" : state.source.replace("/", " / ");
 }
 async function selectSource(source){
   state.source = source;
@@ -601,14 +614,29 @@ function renderTracks(){
       : q ? "Nessun brano corrisponde a «" + esc(q) + "»."
       : state.source === "ALL"
         ? "Nessun file audio trovato nelle repository pubbliche di <b>" + esc(state.user) + "</b>.<br>Se la musica è in repo private, aggiungi un token GitHub qui sotto."
-        : "In <b>" + esc(state.source) + "</b> non ci sono file audio (mp3, m4a, ogg, wav, flac) nel branch predefinito.") + "</p>";
+        : state.source === FEATURED_REPO
+          ? "In <b>My Music</b> non c'è ancora nessun brano.<br>Carica le tue creazioni su GitHub: <b>una cartella per album</b>, dentro i file mp3 e <b>cover.jpg</b> come copertina — compariranno qui da sole."
+          : "In <b>" + esc(state.source) + "</b> non ci sono file audio (mp3, m4a, ogg, wav, flac) nel branch predefinito.") + "</p>";
     return;
   }
+  let lastAlbum = null;
   box.innerHTML = state.filtered.map((t, i) => {
     const folder = t.path.includes("/") ? t.path.slice(0, t.path.lastIndexOf("/")) : "";
+    let head = "";
+    if (state.source === FEATURED_REPO){
+      const album = folder ? folder.split("/")[0] : "Singoli";
+      if (album !== lastAlbum){
+        lastAlbum = album;
+        const n = state.filtered.filter(x => (x.path.includes("/") ? x.path.split("/")[0] : "Singoli") === album).length;
+        const cov = coverFor(t);
+        head = '<div class="album-head">' +
+          (cov && !cov.includes("avatars.githubusercontent") ? '<img src="' + esc(cov) + '" alt="">' : '<span class="disc">💿</span>') +
+          '<span><h3>' + esc(album.replace(/[-_]+/g, " ")) + '</h3><small>Album · ' + n + (n === 1 ? " traccia" : " tracce") + '</small></span></div>';
+      }
+    }
     const active = state.current && state.current.full === t.full && state.current.path === t.path;
     const lfs = t.size > 0 && t.size < 1024;
-    return '<button class="track' + (active ? " active" : "") + '" data-i="' + i + '">' +
+    return head + '<button class="track' + (active ? " active" : "") + '" data-i="' + i + '">' +
       '<span class="no">Track ' + String(i + 1).padStart(2, "0") + '</span>' +
       '<span class="t"><b>' + esc(cleanTitle(t.path)) + '</b><small>' +
         esc(t.path.split("/").pop()) +
@@ -794,7 +822,7 @@ $("#trackSearch").addEventListener("input", renderTracks);
 $("#userForm").addEventListener("submit", e => {
   e.preventDefault();
   const user = $("#userInput").value.trim().replace(/^@/, "");
-  if (user){ state.source = "ALL"; updateSourceLabel(); loadRepos(user); }
+  if (user){ state.source = user.toLowerCase() === "sciascillo" ? FEATURED_REPO : "ALL"; updateSourceLabel(); loadRepos(user); }
 });
 $("#shareBtn").addEventListener("click", async () => {
   try{ await navigator.clipboard.writeText(location.href); toast("Link copiato: chi lo apre trova questa selezione."); }
