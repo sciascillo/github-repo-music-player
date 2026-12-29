@@ -42,6 +42,12 @@
   .logo{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:700;letter-spacing:.2px}
   .logo svg{width:26px;height:26px;fill:#fff}
   .logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .toplinks{display:flex;gap:8px;flex-wrap:wrap}
+  .toplinks a{
+    color:#c4b5fd;text-decoration:none;font-size:13px;border:1px solid var(--border);
+    border-radius:99px;padding:6px 12px;background:rgba(124,93,250,.12);transition:.15s;
+  }
+  .toplinks a:hover{border-color:var(--violet);color:#fff;background:rgba(124,93,250,.28)}
   .userbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .userbox label{color:var(--muted);font-size:13px}
   .userbox input{
@@ -226,6 +232,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.363-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
         Github Repo <span>Music Player</span>
       </div>
+      <nav class="toplinks" aria-label="Link dell'autore">
+        <a href="https://github.com/sciascillo" target="_blank" rel="noopener">Profilo GitHub</a>
+        <a href="https://sciascillo.github.io/" target="_blank" rel="noopener">Tutti i progetti</a>
+        <a href="https://github.com/sciascillo/github-repo-music-player" target="_blank" rel="noopener">Repo dell'app</a>
+      </nav>
       <form class="userbox" id="userForm">
         <label for="userInput">Utente GitHub</label>
         <input id="userInput" value="sciascillo" autocomplete="off" spellcheck="false" aria-label="Utente GitHub">
@@ -321,7 +332,10 @@
   <footer>
     Github Repo Music Player riproduce i file audio (mp3, m4a, ogg, opus, wav, flac) direttamente dalle repository GitHub,
     senza scaricarli sul server. I brani restano di proprietà dei rispettivi autori.<br>
-    Scorciatoie: <b>Spazio</b> play/pausa · <b>←/→</b> brano prec./succ. · clic sull'anello per saltare a un punto del brano.
+    Scorciatoie: <b>Spazio</b> play/pausa · <b>←/→</b> brano prec./succ. · clic sull'anello per saltare a un punto del brano.<br>
+    Un progetto di <a href="https://github.com/sciascillo" target="_blank" rel="noopener">sciascillo</a> ·
+    <a href="https://sciascillo.github.io/" target="_blank" rel="noopener">tutti i progetti</a> ·
+    <a href="https://github.com/sciascillo/github-repo-music-player" target="_blank" rel="noopener">codice sorgente</a>
   </footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
