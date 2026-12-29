@@ -108,29 +108,29 @@
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
             mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
   }
-  .wave i{flex:1;min-width:2px;border-radius:99px;background:var(--cyan);opacity:.85;transform-origin:center}
-  .playing .wave i{animation:pulse 1.1s ease-in-out infinite alternate}
-  @keyframes pulse{from{transform:scaleY(.45)}to{transform:scaleY(1.15)}}
-  .ringbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;height:300px}
+  .wave i{flex:1;min-width:2px;border-radius:99px;background:var(--cyan);opacity:.9;transform-origin:center;will-change:transform}
+  .ringbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;height:300px;will-change:transform}
   .ringbox .halo{
     position:absolute;inset:26px;border-radius:50%;
     background:radial-gradient(circle at 50% 42%,rgba(38,32,86,.96),rgba(9,13,28,.97) 72%);
     box-shadow:0 0 70px rgba(124,93,250,.35),inset 0 0 0 1px rgba(148,170,255,.14);
     overflow:hidden;
   }
-  .ringbox .cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.34;display:none}
+  .ringbox .cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+  .ringbox .halo::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(7,10,24,.05) 42%,rgba(7,10,24,.82) 88%)}
   .ringbox svg.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);cursor:pointer}
   .ring .track-bg{fill:none;stroke:rgba(148,170,255,.16);stroke-width:5}
-  .ring .ticks{fill:none;stroke:rgba(240,171,252,.5);stroke-width:9;stroke-dasharray:2 7}
+  .ring .ticks line{stroke-width:3;stroke-linecap:round;opacity:.55}
   .ring .prog{fill:none;stroke:url(#ringGrad);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
   .now{
-    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;padding:44px;pointer-events:none;
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    text-align:center;padding:40px 44px 52px;pointer-events:none;z-index:2;
   }
   .now h1{font-size:21px;line-height:1.3;font-weight:700;text-shadow:0 2px 14px rgba(0,0,0,.7);
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .now .sub{color:var(--muted);font-size:13.5px;margin-top:7px;word-break:break-word}
-  .now .time{color:#dbe4ff;font-size:14px;margin-top:12px;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .now .sub{color:#c9d4f5;text-shadow:0 1px 10px rgba(0,0,0,.85);font-size:13.5px;margin-top:7px;word-break:break-word}
+  .now .time{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.85);font-size:14px;margin-top:12px;font-variant-numeric:tabular-nums;letter-spacing:1px}
 
   .controls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:2px}
   .ctl{
@@ -276,7 +276,7 @@
               <stop offset="75%" stop-color="#f0abfc"/><stop offset="100%" stop-color="#fdba74"/>
             </linearGradient>
           </defs>
-          <circle class="ticks" cx="150" cy="150" r="136"></circle>
+          <g class="ticks" id="ticks"></g>
           <circle class="track-bg" cx="150" cy="150" r="124"></circle>
           <circle class="prog" id="prog" cx="150" cy="150" r="124"></circle>
         </svg>
@@ -651,36 +651,111 @@ function renderTracks(){
     el.addEventListener("click", () => playTrack(state.filtered[+el.dataset.i])));
 }
 
-/* ---------- waveform decorativa (deterministica per brano) ---------- */
+/* ---------- visualizzatore a ritmo di musica (Web Audio) ---------- */
+const waveBars = [];
+const tickLines = [];
+const TICK_COLORS = ["#67e8f9", "#7dd3fc", "#a78bfa", "#c084fc", "#f0abfc", "#fdba74"];
 function buildWave(seedText){
-  const wave = $("#wave"); wave.innerHTML = "";
+  const wave = $("#wave"); wave.innerHTML = ""; waveBars.length = 0;
   let seed = 7; for (const c of seedText) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const colors = ["#67e8f9", "#7dd3fc", "#a78bfa", "#c084fc", "#f0abfc", "#fdba74"];
   const N = 96;
   for (let i = 0; i < N; i++){
-    const env = Math.sin((i / N) * Math.PI);                 // più alta al centro
-    const h = 12 + env * (26 + rand() * 96);
+    const env = Math.sin((i / N) * Math.PI);
     const bar = document.createElement("i");
-    bar.style.height = h.toFixed(0) + "px";
-    bar.style.background = colors[Math.min(colors.length - 1, Math.floor((i / N) * colors.length))];
-    bar.style.animationDelay = (rand() * 0.9).toFixed(2) + "s";
-    bar.style.animationDuration = (0.7 + rand() * 0.8).toFixed(2) + "s";
-    wave.appendChild(bar);
+    bar.style.height = (14 + env * (30 + rand() * 92)).toFixed(0) + "px";
+    bar.style.background = TICK_COLORS[Math.min(TICK_COLORS.length - 1, Math.floor((i / N) * TICK_COLORS.length))];
+    bar.dataset.base = (0.25 + env * 0.35).toFixed(2);
+    wave.appendChild(bar); waveBars.push(bar);
   }
 }
+function buildTicks(){
+  const g = $("#ticks"); const NS = "http://www.w3.org/2000/svg";
+  const N = 72;
+  for (let i = 0; i < N; i++){
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("stroke", TICK_COLORS[Math.floor((i / N) * TICK_COLORS.length) % TICK_COLORS.length]);
+    g.appendChild(line); tickLines.push(line);
+  }
+  drawTicks(null);
+}
+function drawTicks(freq){
+  const N = tickLines.length;
+  for (let i = 0; i < N; i++){
+    const a = (i / N) * Math.PI * 2;
+    const v = freq ? freqValue(freq, i / N) : 0.12;
+    const r1 = 133, r2 = 133 + 4 + v * 15;
+    const line = tickLines[i];
+    line.setAttribute("x1", 150 + Math.cos(a) * r1); line.setAttribute("y1", 150 + Math.sin(a) * r1);
+    line.setAttribute("x2", 150 + Math.cos(a) * r2); line.setAttribute("y2", 150 + Math.sin(a) * r2);
+    line.style.opacity = (0.3 + v * 0.7).toFixed(2);
+  }
+}
+/* valore di frequenza 0..1 per posizione 0..1 (scala logaritmica, bassi a sinistra/inizio) */
+function freqValue(freq, pos){
+  const bins = freq.length;
+  const idx = Math.min(bins - 1, Math.floor(Math.pow(pos, 1.6) * bins * 0.72));
+  return freq[idx] / 255;
+}
+let audioCtx = null, analyser = null, freqData = null, vizRunning = false, bassSmooth = 0;
+function ensureAnalyser(){
+  if (analyser) { if (audioCtx.state === "suspended") audioCtx.resume(); return; }
+  try{
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaElementSource(audio);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.72;
+    src.connect(analyser); analyser.connect(audioCtx.destination);
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+  }catch(e){ analyser = null; }
+}
+function vizLoop(){
+  if (audio.paused || audio.ended){ vizRunning = false; idleViz(); return; }
+  requestAnimationFrame(vizLoop);
+  if (!analyser) return;
+  analyser.getByteFrequencyData(freqData);
+  const N = waveBars.length;
+  for (let i = 0; i < N; i++){
+    const pos = i / N;
+    // simmetria: bassi al centro, alti ai lati, come nella concept
+    const v = freqValue(freqData, Math.abs(pos - 0.5) * 2);
+    const base = parseFloat(waveBars[i].dataset.base || 0.3);
+    waveBars[i].style.transform = "scaleY(" + (base * 0.35 + v * 1.25).toFixed(3) + ")";
+  }
+  drawTicks(freqData);
+  // battito: energia dei bassi fa pulsare leggermente il cerchio
+  let bass = 0; for (let i = 1; i < 10; i++) bass += freqData[i];
+  bass = bass / (9 * 255);
+  bassSmooth += (bass - bassSmooth) * 0.35;
+  const ring = document.querySelector(".ringbox");
+  if (ring) ring.style.transform = "translate(-50%,-50%) scale(" + (1 + bassSmooth * 0.035).toFixed(4) + ")";
+}
+function idleViz(){
+  waveBars.forEach(b => b.style.transform = "scaleY(" + (parseFloat(b.dataset.base || 0.3) * 0.5).toFixed(3) + ")");
+  drawTicks(null);
+  const ring = document.querySelector(".ringbox");
+  if (ring) ring.style.transform = "translate(-50%,-50%)";
+}
+function startViz(){
+  ensureAnalyser();
+  if (!vizRunning){ vizRunning = true; requestAnimationFrame(vizLoop); }
+}
 buildWave("Github Repo Music Player");
+buildTicks();
+idleViz();
 
 /* ---------- copertina: immagine nella stessa cartella o avatar ---------- */
 function coverFor(t){
   const covers = state.repoCovers.get(t.full) || [];
   const dir = t.path.includes("/") ? t.path.slice(0, t.path.lastIndexOf("/") + 1) : "";
+  const exact = covers.find(p => p.startsWith(dir) && /(^|\/)cover\.(jpe?g|png|webp)$/i.test(p));
   const named = covers.find(p => p.startsWith(dir) && /(cover|folder|album|front|artwork)/i.test(p));
-  const sameDir = covers.find(p => p.startsWith(dir));
-  const pick = named || sameDir;
+  const sameDir = dir ? covers.find(p => p.startsWith(dir)) : null;
+  const pick = exact || named || sameDir;
   if (pick) return "https://raw.githubusercontent.com/" + t.owner + "/" + t.repo + "/" +
                    encodeURIComponent(t.branch) + "/" + pick.split("/").map(encodeURIComponent).join("/");
-  return t.avatar || "";
+  return ""; // nessuna copertina: resta il disco in gradiente
 }
 
 /* ---------- player ---------- */
@@ -750,6 +825,7 @@ $("#repeatBtn").addEventListener("click", e => {
 });
 audio.addEventListener("play", () => {
   document.body.classList.add("playing");
+  startViz();
   $("#playIcon").innerHTML = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
 });
 audio.addEventListener("pause", () => {
