@@ -222,6 +222,11 @@
     width:min(420px,100%);background:rgba(10,16,34,.85);border:1px solid var(--border);border-radius:9px;
     color:var(--text);padding:9px 12px;margin:8px 8px 8px 0;outline:none;
   }
+  .repo-item .album-thumb{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;
+    border:1px solid var(--border);background:rgba(124,93,250,.25)}
+  .repo-item .album-thumb.disc{display:grid;place-items:center;font-size:22px;
+    background:linear-gradient(135deg,rgba(103,232,249,.35),rgba(167,139,250,.45),rgba(253,186,116,.35))}
+  .source-btn .source-cover{width:34px;height:34px;border-radius:8px;object-fit:cover;flex:none;border:1px solid var(--border)}
   footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.7}
   footer a{color:#c4b5fd;text-decoration:none}
   .toast{
@@ -256,27 +261,22 @@
         <a href="https://sciascillo.github.io/" target="_blank" rel="noopener">Tutti i progetti</a>
         <a href="https://github.com/sciascillo/github-repo-music-player" target="_blank" rel="noopener">Repo dell'app</a>
       </nav>
-      <form class="userbox" id="userForm">
-        <label for="userInput">Utente GitHub</label>
-        <input id="userInput" value="sciascillo" autocomplete="off" spellcheck="false" aria-label="Utente GitHub">
-        <button class="btn" type="submit">Carica repo</button>
-      </form>
     </header>
 
-    <p class="source-label">Choose your source</p>
+    <p class="source-label">Scegli l'album · 🎵 My Music</p>
     <div class="source" id="sourceBox">
       <button class="source-btn" id="sourceBtn" aria-haspopup="listbox" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.363-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-        <span class="name" id="sourceName">🎵 My Music</span>
+        <img class="source-cover" id="sourceCover" alt="" hidden><span class="name" id="sourceName">Tutti gli album</span>
         <span class="chev">▾</span>
       </button>
       <div class="menu" role="listbox">
-        <input id="repoSearch" placeholder="Search repositories…" autocomplete="off" spellcheck="false">
-        <div class="repo-list" id="repoList"></div>
-        <p class="hint">Suggerimento: scrivi <b>utente/repository</b> e premi Invio per aprire qualsiasi repo pubblica, anche di altri.</p>
+        <input id="albumSearch" placeholder="Cerca un album…" autocomplete="off" spellcheck="false">
+        <div class="repo-list" id="albumList"></div>
+        <p class="hint">La sorgente è <b>My Music</b>: ogni cartella della repo è un album, con la sua copertina.</p>
       </div>
     </div>
-    <p class="status" id="status"><span class="spin"></span>Carico le repository…</p>
+    <p class="status" id="status"><span class="spin"></span>Carico gli album di My Music…</p>
 
     <div class="stage">
       <div class="wave" id="wave" aria-hidden="true"></div>
@@ -295,7 +295,7 @@
         </svg>
         <div class="now">
           <h1 id="nowTitle">Scegli un brano</h1>
-          <p class="sub" id="nowSub">Repository Audio Engine</p>
+          <p class="sub" id="nowSub">🎵 My Music</p>
           <p class="time"><span id="tCur">00:00</span> / <span id="tDur">00:00</span></p>
         </div>
       </div>
@@ -331,22 +331,8 @@
       <input id="trackSearch" placeholder="Cerca un brano…" autocomplete="off">
       <button class="btn ghost" id="shareBtn" title="Copia il link a questa selezione">Copia link</button>
     </div>
-    <div id="trackList"><p class="empty"><span class="spin"></span>Scandisco le repository alla ricerca di file audio…</p></div>
+    <div id="trackList"><p class="empty"><span class="spin"></span>Carico gli album di My Music…</p></div>
   </section>
-
-  <details class="token">
-    <summary>Repo private o limite API raggiunto? Aggiungi un token GitHub (facoltativo)</summary>
-    <div class="box">
-      Senza token Github Repo Music Player legge solo le repository <b>pubbliche</b> e GitHub concede 60 richieste/ora per indirizzo IP.
-      Con un <b>fine-grained personal access token</b> (permesso di sola lettura sui contenuti) vedi anche le tue repo private
-      e il limite sale a 5.000 richieste/ora. Il token resta <b>solo in questo browser</b> (localStorage) e viene inviato
-      esclusivamente a <code>api.github.com</code>: non finisce mai nei link condivisi.
-      <br>
-      <input type="password" id="tokenInput" placeholder="github_pat_…" autocomplete="off">
-      <button class="btn" id="tokenSave">Salva e ricarica</button>
-      <button class="btn ghost" id="tokenClear">Rimuovi</button>
-    </div>
-  </details>
 
   <footer>
     Github Repo Music Player riproduce i file audio (mp3, m4a, ogg, opus, wav, flac) direttamente dalle repository GitHub,
@@ -373,13 +359,13 @@ const store = {
 };
 const params = new URLSearchParams(location.search);
 const state = {
-  user: params.get("user") || store.get("grmp-user") || "sciascillo",
-  token: store.get("grmp-token") || "",
+  user: "sciascillo",   // sorgente fissa: My Music
   repos: [],            // {full,owner,name,branch,stars,private,fork,pushed,desc,avatar}
   repoTracks: new Map(),// full -> [track]
   repoCovers: new Map(),// full -> [image paths]
   scanned: new Set(), scanning: false, scanDone: 0, rateLimited: false,
-  source: params.get("repo") || FEATURED_REPO,   // preconfigurato su My Music; "ALL" = tutte le repo
+  source: FEATURED_REPO,          // obbligatoriamente My Music
+  album: params.get("album") || "ALL",  // "ALL" = tutti gli album, altrimenti nome cartella
   tracks: [], filtered: [], current: null,
   shuffle: false, repeat: 0,             // 0 spento, 1 tutti, 2 uno
 };
@@ -387,8 +373,6 @@ const audio = $("#audio");
 const CIRC = 2 * Math.PI * 124;
 $("#prog").style.strokeDasharray = CIRC;
 $("#prog").style.strokeDashoffset = CIRC;
-$("#userInput").value = state.user;
-if (state.token) $("#tokenInput").value = state.token;
 
 /* ---------- utilità ---------- */
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -407,7 +391,6 @@ function setStatus(html){ $("#status").innerHTML = html; }
 /* ---------- GitHub API ---------- */
 async function gh(path){
   const headers = { "Accept": "application/vnd.github+json" };
-  if (state.token) headers["Authorization"] = "Bearer " + state.token;
   const res = await fetch("https://api.github.com" + path, { headers });
   if (res.status === 403 || res.status === 429){
     const left = res.headers.get("x-ratelimit-remaining");
@@ -421,61 +404,41 @@ function rawUrl(t){
   return "https://raw.githubusercontent.com/" + t.owner + "/" + t.repo + "/" +
          encodeURIComponent(t.branch) + "/" + p;
 }
-async function trackUrl(t){
-  if (t.private && state.token){
-    const p = t.path.split("/").map(encodeURIComponent).join("/");
-    const data = await gh("/repos/" + t.owner + "/" + t.repo + "/contents/" + p +
-                          "?ref=" + encodeURIComponent(t.branch));
-    if (data.download_url) return data.download_url;
-  }
-  return rawUrl(t);
-}
+async function trackUrl(t){ return rawUrl(t); }
 
-async function loadRepos(user){
-  state.user = user; store.set("grmp-user", user);
+async function loadMyMusic(){
   state.repos = []; state.repoTracks.clear(); state.repoCovers.clear();
   state.scanned.clear(); state.scanDone = 0; state.rateLimited = false; state.current = null;
-  setStatus('<span class="spin"></span>Carico le repository di <b>' + esc(user) + '</b>…');
-  renderRepos(); renderTracks();
-  let repos = [];
+  setStatus('<span class="spin"></span>Carico gli album di <b>🎵 My Music</b>…');
+  renderAlbums(); renderTracks();
+  let repo;
   try{
-    if (state.token){
-      for (let page = 1; page <= 3; page++){
-        const batch = await gh("/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member&page=" + page);
-        repos = repos.concat(batch); if (batch.length < 100) break;
-      }
-      const mine = repos.filter(r => r.owner.login.toLowerCase() === user.toLowerCase());
-      if (mine.length) repos = mine;
-    } else {
-      for (let page = 1; page <= 3; page++){
-        const batch = await gh("/users/" + encodeURIComponent(user) + "/repos?per_page=100&sort=updated&page=" + page);
-        repos = repos.concat(batch); if (batch.length < 100) break;
-      }
-    }
+    const r = await gh("/repos/" + FEATURED_REPO);
+    repo = { full: r.full_name, owner: r.owner.login, name: r.name,
+      branch: r.default_branch || "main", stars: r.stargazers_count || 0,
+      private: false, fork: false, pushed: r.pushed_at,
+      desc: r.description || "", avatar: r.owner.avatar_url || "" };
   }catch(e){
     setStatus(e.message === "RATE_LIMIT"
-      ? '<span class="err">Limite API GitHub raggiunto.</span> Aggiungi un token qui sotto oppure riprova tra un po\'.'
-      : '<span class="err">Non riesco a leggere le repo di ' + esc(user) + '.</span> Controlla il nome utente.');
-    $("#trackList").innerHTML = '<p class="empty">Nessuna repository caricata.</p>';
+      ? '<span class="err">Limite API GitHub raggiunto.</span> Riprova tra un po\'.'
+      : '<span class="err">Non riesco a leggere My Music.</span> Riprova tra un po\'.');
+    $("#trackList").innerHTML = '<p class="empty">Album non caricati.</p>';
     return;
   }
-  state.repos = repos
-    .filter(r => !r.archived)
-    .sort((a,b) => (b.full_name === FEATURED_REPO) - (a.full_name === FEATURED_REPO)
-      || (a.fork === b.fork ? new Date(b.pushed_at) - new Date(a.pushed_at) : a.fork ? 1 : -1))
-    .map(r => ({
-      full: r.full_name, owner: r.owner.login, name: r.name, branch: r.default_branch || "main",
-      stars: r.stargazers_count || 0, private: !!r.private, fork: !!r.fork,
-      pushed: r.pushed_at, desc: r.description || "", avatar: r.owner.avatar_url || ""
-    }));
-  if (state.source !== "ALL" && !state.repos.some(r => r.full === state.source)) state.source = "ALL";
-  updateSourceLabel(); renderRepos();
-  if (!state.repos.length){
-    setStatus("Nessuna repository pubblica trovata per <b>" + esc(user) + "</b>.");
-    $("#trackList").innerHTML = '<p class="empty">Se le tue repo sono private, aggiungi un token GitHub qui sotto.</p>';
-    return;
+  state.repos = [repo];
+  state.scanning = true;
+  await scanRepo(repo);
+  state.scanning = false;
+  const albums = albumList();
+  if (state.album !== "ALL" && !albums.some(a => a.key === state.album)) state.album = "ALL";
+  updateAlbumLabel(); renderAlbums(); refreshTracks();
+  if (state.rateLimited){
+    setStatus('<span class="err">Limite API GitHub raggiunto</span> durante il caricamento: riprova tra un po\'.');
+  } else {
+    setStatus("🎵 <b>My Music</b> · <b>" + albums.length + "</b> " + (albums.length === 1 ? "album" : "album") +
+              " · <b>" + totalTracks() + "</b> tracce");
   }
-  scanAll();
+  maybeAutoSelectFromLink();
 }
 
 /* Scandisce gli alberi delle repo (con cache locale) cercando file audio */
@@ -511,107 +474,74 @@ async function scanRepo(repo){
   }
 }
 
-let renderTimer;
-function scheduleRender(){
-  clearTimeout(renderTimer);
-  renderTimer = setTimeout(() => { renderRepos(); refreshTracks(); }, 250);
-}
-async function scanAll(){
-  if (state.scanning) return;
-  state.scanning = true;
-  const queue = state.repos.slice();
-  // la repo selezionata (o quella del link) va scandita per prima
-  queue.sort((a,b) => (b.full === state.source) - (a.full === state.source));
-  let idx = 0;
-  async function worker(){
-    while (idx < queue.length && !state.rateLimited){
-      const repo = queue[idx++];
-      await scanRepo(repo);
-      state.scanDone++;
-      const total = totalTracks();
-      setStatus("Scandisco le repository… <b>" + state.scanDone + "/" + state.repos.length +
-                "</b> · <b>" + total + "</b> tracce trovate finora");
-      scheduleRender();
-    }
-  }
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  state.scanning = false;
-  renderRepos(); refreshTracks();
-  const withMusic = state.repos.filter(r => (state.repoTracks.get(r.full) || []).length).length;
-  if (state.rateLimited){
-    setStatus('<span class="err">Limite API GitHub raggiunto</span> durante la scansione: ' +
-              "<b>" + totalTracks() + "</b> tracce già trovate. Con un token (qui sotto) il limite sparisce quasi del tutto.");
-  } else {
-    setStatus("<b>" + state.repos.length + "</b> repository · <b>" + withMusic + "</b> con musica · <b>" +
-              totalTracks() + "</b> tracce audio in totale");
-  }
-  maybeAutoSelectFromLink();
-}
 function totalTracks(){
   let n = 0; state.repoTracks.forEach(t => n += t.length); return n;
 }
 
-/* ---------- elenco repo (menu a tendina) ---------- */
-const GH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.363-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
-function renderRepos(){
-  const q = $("#repoSearch").value.trim().toLowerCase();
-  const list = $("#repoList");
+/* ---------- menu a tendina: scelta dell'album con copertina ---------- */
+function albumKeyOf(t){ return t.path.includes("/") ? t.path.split("/")[0] : "Singoli"; }
+function albumName(key){ return key.replace(/[-_]+/g, " "); }
+function albumList(){
+  const map = new Map();
+  (state.repoTracks.get(FEATURED_REPO) || []).forEach(t => {
+    const key = albumKeyOf(t);
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(t);
+  });
+  return [...map.entries()]
+    .sort((a,b) => a[0].localeCompare(b[0], "it", {numeric:true}))
+    .map(([key, tracks]) => ({ key, name: albumName(key), tracks, cover: coverFor(tracks[0]) }));
+}
+function thumbHtml(cover){
+  return cover
+    ? '<img class="album-thumb" src="' + esc(cover) + '" alt="" loading="lazy">'
+    : '<span class="album-thumb disc">💿</span>';
+}
+function renderAlbums(){
+  const q = $("#albumSearch").value.trim().toLowerCase();
+  const list = $("#albumList");
+  const albums = albumList();
   let html = "";
-  const allMeta = state.scanning
-    ? "scansione in corso… " + totalTracks() + " tracce finora"
-    : totalTracks() + " tracce da " + state.repos.length + " repository";
-  if (!q || "tutte le repository".includes(q))
-    html += '<button class="repo-item' + (state.source === "ALL" ? " sel" : "") + '" data-source="ALL">' +
-      GH_ICON + '<span>Tutte le repository<span class="meta">' + esc(allMeta) + '</span></span>' +
+  if (!q || "tutti gli album".includes(q))
+    html += '<button class="repo-item' + (state.album === "ALL" ? " sel" : "") + '" data-album="ALL">' +
+      '<img class="album-thumb" src="assets/og-cover.jpg" alt="" loading="lazy">' +
+      '<span>Tutti gli album<span class="meta">🎵 My Music · ' + albums.length +
+      (albums.length === 1 ? " album" : " album") + ' · ' + totalTracks() + ' tracce</span></span>' +
       '<span class="badge">' + totalTracks() + ' ♪</span></button>';
-  state.repos
-    .filter(r => !q || r.full.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q))
-    .forEach(r => {
-      const tracks = state.repoTracks.get(r.full);
-      const albums = tracks ? new Set(tracks.map(t => t.path.includes("/") ? t.path.split("/")[0] : "")).size : 0;
-      const meta = r.full === FEATURED_REPO
-        ? (tracks === undefined ? "🎵 I miei album · da scandire…"
-           : tracks.length ? "🎵 I miei album · " + albums + (albums === 1 ? " album" : " album") + " · " + tracks.length + " tracce"
-           : "🎵 I miei album · nessun brano ancora: carica una cartella per album")
-        : tracks === undefined ? "da scandire…"
-        : tracks.length ? "★ " + r.stars + " · " + tracks.length + " tracce" + (r.private ? " · privata" : "")
-        : "★ " + r.stars + " · nessun file audio" + (r.private ? " · privata" : "");
-      html += '<button class="repo-item' + (state.source === r.full ? " sel" : "") + '" data-source="' + esc(r.full) + '">' +
-        GH_ICON + '<span>' + (r.full === FEATURED_REPO ? '🎵 My Music' : esc(r.owner) + ' / ' + esc(r.name)) +
-        '<span class="meta">' + esc(meta) + '</span></span>' +
-        (tracks && tracks.length ? '<span class="badge">' + tracks.length + ' ♪</span>' : '') + '</button>';
+  albums
+    .filter(a => !q || a.name.toLowerCase().includes(q) || a.key.toLowerCase().includes(q))
+    .forEach(a => {
+      html += '<button class="repo-item' + (state.album === a.key ? " sel" : "") + '" data-album="' + esc(a.key) + '">' +
+        thumbHtml(a.cover) +
+        '<span>' + esc(a.name) + '<span class="meta">Album · ' + a.tracks.length +
+        (a.tracks.length === 1 ? " traccia" : " tracce") + '</span></span>' +
+        '<span class="badge">' + a.tracks.length + ' ♪</span></button>';
     });
-  list.innerHTML = html || '<p class="empty">Nessuna repository corrisponde alla ricerca.</p>';
+  list.innerHTML = html || '<p class="empty">' + (state.scanning
+    ? "Carico gli album…"
+    : "Nessun album corrisponde alla ricerca.") + '</p>';
   list.querySelectorAll(".repo-item").forEach(el =>
-    el.addEventListener("click", () => selectSource(el.dataset.source)));
+    el.addEventListener("click", () => selectAlbum(el.dataset.album)));
 }
-function updateSourceLabel(){
-  $("#sourceName").textContent = state.source === "ALL" ? "Tutte le repository" : state.source === FEATURED_REPO ? "🎵 My Music" : state.source.replace("/", " / ");
+function updateAlbumLabel(){
+  const albums = albumList();
+  const sel = albums.find(a => a.key === state.album);
+  $("#sourceName").textContent = sel ? sel.name : "Tutti gli album";
+  const img = $("#sourceCover");
+  const cover = sel ? sel.cover : "assets/og-cover.jpg";
+  if (cover){ img.src = cover; img.hidden = false; } else img.hidden = true;
 }
-async function selectSource(source){
-  state.source = source;
-  updateSourceLabel(); renderRepos(); refreshTracks();
+function selectAlbum(album){
+  state.album = album;
+  updateAlbumLabel(); renderAlbums(); refreshTracks();
   $("#sourceBox").classList.remove("open");
   $("#sourceBtn").setAttribute("aria-expanded", "false");
-  if (source !== "ALL"){
-    const repo = state.repos.find(r => r.full === source);
-    if (repo && !state.scanned.has(repo.full)){
-      setStatus('<span class="spin"></span>Scandisco <b>' + esc(source) + '</b>…');
-      await scanRepo(repo); renderRepos(); refreshTracks();
-      const n = (state.repoTracks.get(source) || []).length;
-      setStatus("<b>" + esc(source) + "</b> · <b>" + n + "</b> tracce audio");
-    }
-  }
 }
 
 /* ---------- elenco tracce ---------- */
 function refreshTracks(){
-  if (state.source === "ALL"){
-    state.tracks = [];
-    state.repos.forEach(r => { state.tracks = state.tracks.concat(state.repoTracks.get(r.full) || []); });
-  } else {
-    state.tracks = (state.repoTracks.get(state.source) || []).slice();
-  }
+  const all = (state.repoTracks.get(FEATURED_REPO) || []).slice();
+  state.tracks = state.album === "ALL" ? all : all.filter(t => albumKeyOf(t) === state.album);
   renderTracks();
 }
 function renderTracks(){
@@ -623,20 +553,16 @@ function renderTracks(){
   const box = $("#trackList");
   if (!state.filtered.length){
     box.innerHTML = '<p class="empty">' + (state.scanning
-      ? '<span class="spin"></span>Scandisco le repository alla ricerca di file audio…'
+      ? '<span class="spin"></span>Carico gli album di My Music…'
       : q ? "Nessun brano corrisponde a «" + esc(q) + "»."
-      : state.source === "ALL"
-        ? "Nessun file audio trovato nelle repository pubbliche di <b>" + esc(state.user) + "</b>.<br>Se la musica è in repo private, aggiungi un token GitHub qui sotto."
-        : state.source === FEATURED_REPO
-          ? "In <b>My Music</b> non c'è ancora nessun brano.<br>Carica le tue creazioni su GitHub: <b>una cartella per album</b>, dentro i file mp3 e <b>cover.jpg</b> come copertina — compariranno qui da sole."
-          : "In <b>" + esc(state.source) + "</b> non ci sono file audio (mp3, m4a, ogg, wav, flac) nel branch predefinito.") + "</p>";
+      : "In <b>My Music</b> non c'è ancora nessun brano.<br>Carica le tue creazioni su GitHub: <b>una cartella per album</b>, dentro i file mp3 e <b>cover.jpg</b> come copertina — compariranno qui da sole.") + "</p>";
     return;
   }
   let lastAlbum = null;
   box.innerHTML = state.filtered.map((t, i) => {
     const folder = t.path.includes("/") ? t.path.slice(0, t.path.lastIndexOf("/")) : "";
     let head = "";
-    if (state.source === FEATURED_REPO){
+    {
       const album = folder ? folder.split("/")[0] : "Singoli";
       if (album !== lastAlbum){
         lastAlbum = album;
@@ -654,7 +580,6 @@ function renderTracks(){
       '<span class="t"><b>' + esc(cleanTitle(t.path)) + '</b><small>' +
         esc(t.path.split("/").pop()) +
         (folder ? " · " + esc(folder) : "") +
-        (state.source === "ALL" ? " · " + esc(t.full) : "") +
         (lfs ? " · ⚠ possibile Git LFS" : "") +
       '</small></span>' +
       '<span class="eq"><i></i><i></i><i></i></span>' +
@@ -776,7 +701,7 @@ async function playTrack(t, autoplay = true){
   if (!t) return;
   state.current = t;
   $("#nowTitle").textContent = cleanTitle(t.path);
-  $("#nowSub").textContent = t.full + (t.path.includes("/") ? " · " + t.path.slice(0, t.path.lastIndexOf("/")) : "");
+  $("#nowSub").textContent = "🎵 My Music · " + albumName(albumKeyOf(t));
   $("#tCur").textContent = "00:00"; $("#tDur").textContent = "00:00";
   $("#prog").style.strokeDashoffset = CIRC;
   buildWave(t.full + "/" + t.path);
@@ -791,13 +716,13 @@ async function playTrack(t, autoplay = true){
   }
   if ("mediaSession" in navigator){
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: cleanTitle(t.path), artist: t.owner, album: t.full,
+      title: cleanTitle(t.path), artist: "sciascillo", album: albumName(albumKeyOf(t)),
       artwork: url ? [{ src: url }] : []
     });
   }
   const u = new URL(location.href);
-  u.searchParams.set("user", state.user);
-  if (state.source !== "ALL") u.searchParams.set("repo", state.source); else u.searchParams.delete("repo");
+  u.searchParams.delete("user"); u.searchParams.delete("repo");
+  u.searchParams.set("album", albumKeyOf(t));
   u.searchParams.set("track", t.full + ":" + t.path);
   history.replaceState(null, "", u);
 }
@@ -882,50 +807,16 @@ vol.addEventListener("input", applyVolume); applyVolume();
 $("#sourceBtn").addEventListener("click", () => {
   const box = $("#sourceBox"), open = box.classList.toggle("open");
   $("#sourceBtn").setAttribute("aria-expanded", open);
-  if (open){ renderRepos(); setTimeout(() => $("#repoSearch").focus(), 30); }
+  if (open){ renderAlbums(); setTimeout(() => $("#albumSearch").focus(), 30); }
 });
 document.addEventListener("click", e => {
   if (!$("#sourceBox").contains(e.target)) $("#sourceBox").classList.remove("open");
 });
-$("#repoSearch").addEventListener("input", renderRepos);
-$("#repoSearch").addEventListener("keydown", async e => {
-  if (e.key !== "Enter") return;
-  const v = e.target.value.trim();
-  if (!/^[\w.-]+\/[\w.-]+$/.test(v)) return;
-  e.preventDefault();
-  setStatus('<span class="spin"></span>Apro <b>' + esc(v) + '</b>…');
-  try{
-    const r = await gh("/repos/" + v);
-    const repo = { full: r.full_name, owner: r.owner.login, name: r.name,
-      branch: r.default_branch || "main", stars: r.stargazers_count || 0,
-      private: !!r.private, fork: !!r.fork, pushed: r.pushed_at,
-      desc: r.description || "", avatar: r.owner.avatar_url || "" };
-    if (!state.repos.some(x => x.full === repo.full)) state.repos.unshift(repo);
-    e.target.value = "";
-    await selectSource(repo.full);
-  }catch(err){
-    setStatus('<span class="err">Repository ' + esc(v) + ' non trovata o privata.</span>');
-  }
-});
+$("#albumSearch").addEventListener("input", renderAlbums);
 $("#trackSearch").addEventListener("input", renderTracks);
-$("#userForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const user = $("#userInput").value.trim().replace(/^@/, "");
-  if (user){ state.source = user.toLowerCase() === "sciascillo" ? FEATURED_REPO : "ALL"; updateSourceLabel(); loadRepos(user); }
-});
 $("#shareBtn").addEventListener("click", async () => {
   try{ await navigator.clipboard.writeText(location.href); toast("Link copiato: chi lo apre trova questa selezione."); }
   catch(e){ toast("Copia non riuscita: copia l'indirizzo dalla barra del browser."); }
-});
-$("#tokenSave").addEventListener("click", () => {
-  state.token = $("#tokenInput").value.trim();
-  if (state.token) store.set("grmp-token", state.token); else store.del("grmp-token");
-  toast(state.token ? "Token salvato in questo browser." : "Token rimosso.");
-  loadRepos(state.user);
-});
-$("#tokenClear").addEventListener("click", () => {
-  state.token = ""; $("#tokenInput").value = ""; store.del("grmp-token");
-  toast("Token rimosso."); loadRepos(state.user);
 });
 document.addEventListener("keydown", e => {
   if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -951,8 +842,8 @@ function maybeAutoSelectFromLink(){
 }
 
 /* avvio */
-updateSourceLabel();
-loadRepos(state.user);
+updateAlbumLabel();
+loadMyMusic();
 </script>
 </body>
 </html>
