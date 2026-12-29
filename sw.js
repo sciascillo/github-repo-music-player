@@ -3,7 +3,7 @@
    come ripiego offline. Le richieste verso altri domini (API GitHub, file
    audio e copertine su raw.githubusercontent.com) non vengono intercettate,
    così riproduzione e aggiornamenti del catalogo restano sempre dal vivo. */
-const CACHE = "grmp-v1";
+const CACHE = "grmp-v2";
 const CORE = [
   "./",
   "./index.html",

@@ -147,8 +147,20 @@
     background:linear-gradient(180deg,rgba(7,10,24,.05) 42%,rgba(7,10,24,.82) 88%)}
   .ringbox svg.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);cursor:pointer}
   .ring .track-bg{fill:none;stroke:rgba(148,170,255,.16);stroke-width:5}
-  .ring .ticks line{stroke-width:3;stroke-linecap:round;opacity:.55}
-  .ring .prog{fill:none;stroke:url(#ringGrad);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+  /* la corona è l'indicatore di avanzamento: tacche spente = da ascoltare, accese = già ascoltate */
+  .ring .ticks line{stroke-width:3.5;stroke-linecap:round;opacity:.22;transition:opacity .25s ease,stroke .25s ease}
+  .ring .ticks line.done{opacity:1}
+  .ring .ticks line.head{opacity:1;stroke-width:5.5;filter:drop-shadow(0 0 5px rgba(255,255,255,.85))}
+  .ring .prog{display:none}
+  /* barra di avanzamento sotto il cerchio: clic o trascinamento per saltare nel brano */
+  .seek{position:relative;height:24px;margin:0 20px;cursor:pointer;touch-action:none;outline:none}
+  .seek::before{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
+    height:6px;border-radius:99px;background:rgba(148,170,255,.20)}
+  .seek-fill{position:absolute;left:0;top:50%;transform:translateY(-50%);height:6px;width:0;
+    border-radius:99px;background:var(--grad)}
+  .seek-knob{position:absolute;top:50%;left:0;width:16px;height:16px;border-radius:50%;
+    background:#fff;transform:translate(-50%,-50%);box-shadow:0 2px 10px rgba(0,0,0,.55),0 0 0 3px rgba(167,139,250,.45)}
+  .seek:focus-visible .seek-knob{box-shadow:0 0 0 4px rgba(103,232,249,.65)}
   .now{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
     text-align:center;padding:40px 44px 52px;pointer-events:none;z-index:2;
@@ -296,7 +308,7 @@
       <div class="wave" id="wave" aria-hidden="true"></div>
       <div class="ringbox">
         <div class="halo"><img class="cover" id="cover" alt=""></div>
-        <svg class="ring" id="ring" viewBox="0 0 300 300" role="slider" aria-label="Avanzamento brano: clicca per saltare a un punto">
+        <svg class="ring" id="ring" viewBox="0 0 300 300" role="slider" aria-label="Avanzamento brano: la corona si accende man mano che il brano avanza, clicca per saltare a un punto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <defs>
             <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#67e8f9"/><stop offset="45%" stop-color="#a78bfa"/>
@@ -313,6 +325,11 @@
           <p class="time"><span id="tCur">00:00</span> / <span id="tDur">00:00</span></p>
         </div>
       </div>
+    </div>
+
+    <div class="seek" id="seekBar" role="slider" tabindex="0" aria-label="Barra di avanzamento brano: clicca o trascina per saltare a un punto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="seek-fill" id="seekFill"></div>
+      <div class="seek-knob" id="seekKnob"></div>
     </div>
 
     <div class="controls">
@@ -351,7 +368,7 @@
   <footer>
     Github Repo Music Player riproduce i file audio (mp3, m4a, ogg, opus, wav, flac) direttamente dalle repository GitHub,
     senza scaricarli sul server. I brani restano di proprietà dei rispettivi autori.<br>
-    Scorciatoie: <b>Spazio</b> play/pausa · <b>←/→</b> brano prec./succ. · clic sull'anello per saltare a un punto del brano.<br>
+    Scorciatoie: <b>Spazio</b> play/pausa · <b>←/→</b> brano prec./succ. · la corona intorno al cerchio e la barra sotto indicano a che punto è il brano: clicca o trascina per saltare a un punto.<br>
     Un progetto di <a href="https://github.com/sciascillo" target="_blank" rel="noopener">sciascillo</a> ·
     <a href="https://sciascillo.github.io/" target="_blank" rel="noopener">tutti i progetti</a> ·
     <a href="https://github.com/sciascillo/github-repo-music-player" target="_blank" rel="noopener">codice sorgente</a>
@@ -625,22 +642,43 @@ function buildTicks(){
   const g = $("#ticks"); const NS = "http://www.w3.org/2000/svg";
   const N = 72;
   for (let i = 0; i < N; i++){
+    const a = (i / N) * Math.PI * 2;
     const line = document.createElementNS(NS, "line");
-    line.setAttribute("stroke", TICK_COLORS[Math.floor((i / N) * TICK_COLORS.length) % TICK_COLORS.length]);
+    line.dataset.color = TICK_COLORS[Math.floor((i / N) * TICK_COLORS.length) % TICK_COLORS.length];
+    line.setAttribute("stroke", "rgba(148,170,255,.45)");
+    line.setAttribute("x1", 150 + Math.cos(a) * 132); line.setAttribute("y1", 150 + Math.sin(a) * 132);
+    line.setAttribute("x2", 150 + Math.cos(a) * 146); line.setAttribute("y2", 150 + Math.sin(a) * 146);
     g.appendChild(line); tickLines.push(line);
   }
-  drawTicks(null);
 }
-function drawTicks(freq){
+/* La corona intorno al cerchio indica lo stato di ascolto (non l'onda audio):
+   le tacche si accendono in senso orario man mano che il brano avanza, quella
+   in testa è il punto esatto in cui ci si trova. Stessa informazione sulla
+   barra sotto il cerchio. Le barre orizzontali restano a ritmo di musica. */
+let lastTickState = -1;
+function updateProgress(overrideFrac){
+  const frac = overrideFrac != null ? overrideFrac
+    : (audio.duration && isFinite(audio.duration) ? audio.currentTime / audio.duration : 0);
+  const clamped = Math.max(0, Math.min(1, frac || 0));
+  const pct = (clamped * 100).toFixed(2) + "%";
+  $("#seekFill").style.width = pct;
+  $("#seekKnob").style.left = pct;
+  const now = Math.round(clamped * 100);
+  $("#seekBar").setAttribute("aria-valuenow", now);
+  $("#ring").setAttribute("aria-valuenow", now);
+  if (audio.duration) $("#prog").style.strokeDashoffset = CIRC * (1 - clamped);
   const N = tickLines.length;
+  const filled = Math.floor(clamped * N);
+  const head = clamped > 0 && clamped < 1 ? filled : -1;
+  const stateKey = filled * 1000 + head + 1;
+  if (stateKey === lastTickState) return;
+  lastTickState = stateKey;
   for (let i = 0; i < N; i++){
-    const a = (i / N) * Math.PI * 2;
-    const v = freq ? freqValue(freq, i / N) : 0.12;
-    const r1 = 133, r2 = 133 + 4 + v * 15;
     const line = tickLines[i];
-    line.setAttribute("x1", 150 + Math.cos(a) * r1); line.setAttribute("y1", 150 + Math.sin(a) * r1);
-    line.setAttribute("x2", 150 + Math.cos(a) * r2); line.setAttribute("y2", 150 + Math.sin(a) * r2);
-    line.style.opacity = (0.3 + v * 0.7).toFixed(2);
+    const done = i < filled || (clamped >= 1 && i < N);
+    line.classList.toggle("done", done);
+    line.classList.toggle("head", i === head);
+    line.setAttribute("stroke", (done || i === head) ? line.dataset.color : "rgba(148,170,255,.45)");
   }
 }
 /* valore di frequenza 0..1 per posizione 0..1 (scala logaritmica, bassi a sinistra/inizio) */
@@ -665,6 +703,7 @@ function ensureAnalyser(){
 function vizLoop(){
   if (audio.paused || audio.ended){ vizRunning = false; idleViz(); return; }
   requestAnimationFrame(vizLoop);
+  updateProgress(); // corona e barra avanzano fluidamente col brano
   if (!analyser) return;
   analyser.getByteFrequencyData(freqData);
   const N = waveBars.length;
@@ -675,7 +714,6 @@ function vizLoop(){
     const base = parseFloat(waveBars[i].dataset.base || 0.3);
     waveBars[i].style.transform = "scaleY(" + (base * 0.35 + v * 1.25).toFixed(3) + ")";
   }
-  drawTicks(freqData);
   // battito: energia dei bassi fa pulsare leggermente il cerchio
   let bass = 0; for (let i = 1; i < 10; i++) bass += freqData[i];
   bass = bass / (9 * 255);
@@ -685,7 +723,7 @@ function vizLoop(){
 }
 function idleViz(){
   waveBars.forEach(b => b.style.transform = "scaleY(" + (parseFloat(b.dataset.base || 0.3) * 0.5).toFixed(3) + ")");
-  drawTicks(null);
+  updateProgress(); // in pausa corona e barra restano ferme al punto raggiunto
   const ring = document.querySelector(".ringbox");
   if (ring) ring.style.transform = "translate(-50%,-50%)";
 }
@@ -718,6 +756,7 @@ async function playTrack(t, autoplay = true){
   $("#nowSub").textContent = "🎵 My Music · " + albumName(albumKeyOf(t));
   $("#tCur").textContent = "00:00"; $("#tDur").textContent = "00:00";
   $("#prog").style.strokeDashoffset = CIRC;
+  updateProgress(0);
   buildWave(t.full + "/" + t.path);
   const cover = $("#cover"), url = coverFor(t);
   if (url){ cover.src = url; cover.style.display = "block"; } else cover.style.display = "none";
@@ -784,10 +823,17 @@ audio.addEventListener("pause", () => {
   document.body.classList.remove("playing");
   $("#playIcon").innerHTML = '<path d="M8 5v14l11-7z"/>';
 });
-audio.addEventListener("loadedmetadata", () => $("#tDur").textContent = fmtTime(audio.duration));
+audio.addEventListener("loadedmetadata", () => {
+  $("#tDur").textContent = fmtTime(audio.duration);
+  updateProgress();
+});
 audio.addEventListener("timeupdate", () => {
   $("#tCur").textContent = fmtTime(audio.currentTime);
-  if (audio.duration) $("#prog").style.strokeDashoffset = CIRC * (1 - audio.currentTime / audio.duration);
+  updateProgress();
+});
+audio.addEventListener("seeked", () => {
+  $("#tCur").textContent = fmtTime(audio.currentTime);
+  updateProgress();
 });
 audio.addEventListener("ended", () => {
   if (state.repeat === 2){ audio.currentTime = 0; audio.play(); return; }
@@ -806,6 +852,38 @@ $("#ring").addEventListener("click", e => {
   let frac = (Math.atan2(y, x) * 180 / Math.PI + 90) / 360;
   if (frac < 0) frac += 1;
   audio.currentTime = frac * audio.duration;
+  updateProgress(frac);
+});
+/* salto con la barra di avanzamento: clic o trascinamento */
+const seekBar = $("#seekBar");
+let seekDragging = false;
+function seekFromEvent(e){
+  if (!audio.duration || !isFinite(audio.duration)) return;
+  const r = seekBar.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  audio.currentTime = frac * audio.duration;
+  $("#tCur").textContent = fmtTime(audio.currentTime);
+  updateProgress(frac);
+}
+seekBar.addEventListener("pointerdown", e => {
+  seekDragging = true;
+  seekBar.setPointerCapture(e.pointerId);
+  seekFromEvent(e);
+});
+seekBar.addEventListener("pointermove", e => { if (seekDragging) seekFromEvent(e); });
+seekBar.addEventListener("pointerup", () => { seekDragging = false; });
+seekBar.addEventListener("pointercancel", () => { seekDragging = false; });
+seekBar.addEventListener("keydown", e => {
+  if (!audio.duration || !isFinite(audio.duration)) return;
+  let t = null;
+  if (e.key === "ArrowRight") t = audio.currentTime + 5;
+  else if (e.key === "ArrowLeft") t = audio.currentTime - 5;
+  else if (e.key === "Home") t = 0;
+  else if (e.key === "End") t = audio.duration;
+  if (t == null) return;
+  e.preventDefault(); e.stopPropagation();
+  audio.currentTime = Math.max(0, Math.min(audio.duration, t));
+  updateProgress();
 });
 /* volume */
 const vol = $("#volume");
