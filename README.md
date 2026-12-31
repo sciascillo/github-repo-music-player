@@ -6,6 +6,8 @@
 
 ▶ **Provalo ora: https://sciascillo.github.io/github-repo-music-player/**
 
+[![🥟 Buy me a Panzerotto](https://img.shields.io/badge/%F0%9F%A5%9F-Buy_me_a_Panzerotto-7C5DFA?style=for-the-badge)](https://buymeacoffee.com/sciascillo)
+
 Player musicale collegato in modo fisso alla repository
 [My Music](https://github.com/sciascillo/my-music): la sorgente non si può
 cambiare, ogni cartella della repo è un **album** e il menu a tendina
